@@ -1,6 +1,10 @@
 {
   "name": "libx.js",
   "version": "6.3.7",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Livshitz/libx.js.git"
+  },
   "description": "",
   "main": "./build/bundles/essentials",
   "types": "./globals.d.ts",
