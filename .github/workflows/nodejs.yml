@@ -14,10 +14,13 @@ jobs:
         if: "!contains(github.event.head_commit.message, 'skip-ci')"
 
         runs-on: ubuntu-latest
+        permissions:
+            contents: write # bump.sh pushes the version commit/tag
+            id-token: write # npm Trusted Publishing
 
         strategy:
             matrix:
-                node-version: [18.x]
+                node-version: [24.x] # npm >= 11.5.1 is required for Trusted Publishing
 
         steps:
             # - uses: actions/checkout@master
@@ -34,29 +37,13 @@ jobs:
             - run: bun run build
             - run: bun run test:ci
             - run: bun run bundle
-            - name: Fetch npm token from secrets broker
-              if: github.ref == 'refs/heads/master'
-              env:
-                TOKEN_URL: ${{ secrets.NPM_TOKEN_URL }}
-                APP_SECRET: ${{ secrets.NPM_BROKER_SECRET }}
-              run: |
-                TOKEN=$(curl -fsS -H "x-app-secret: $APP_SECRET" "$TOKEN_URL" \
-                  | jq -r '.value')
-                [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "::error::could not fetch NPM_TOKEN from secrets broker"; exit 1; }
-                echo "::add-mask::$TOKEN"
-                echo "NODE_AUTH_TOKEN=$TOKEN" >> "$GITHUB_ENV"
-                # yarn publish does not consume NODE_AUTH_TOKEN the way `npm publish` does — write the
-                # literal auth line into the npmrc that setup-node created (it points NPM_CONFIG_USERCONFIG there).
-                NPMRC="${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
-                echo "//registry.npmjs.org/:_authToken=$TOKEN" >> "$NPMRC"
+            # npm Trusted Publishing (OIDC), no token: configured on npmjs.com for Livshitz/libx.js + nodejs.yml.
             - name: bun run bump
               if: github.ref == 'refs/heads/master'
               run: |
                   git config user.email "elya.livshitz@gmail.com"
                   git config user.name "Elya Livshitz"
                   bun run bump
-              env:
-                  NODE_AUTH_TOKEN: ${{ env.NODE_AUTH_TOKEN }}
 
             - name: Upload coverage to Codecov
               uses: codecov/codecov-action@v1
