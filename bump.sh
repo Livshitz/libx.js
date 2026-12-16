@@ -1,6 +1,6 @@
 set -e && cd `pwd`
 
-yarn publish . --non-interactive --tag latest 
+npm publish --tag latest 
 git tag $npm_package_version
 git push origin --tags 
 
